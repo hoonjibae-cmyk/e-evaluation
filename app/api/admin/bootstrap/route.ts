@@ -3,6 +3,7 @@ import { requireAdmin, adminSafeProfile, getAdminSessionFromRequest } from "@/li
 import { getSupabaseAdmin } from "@/lib/supabaseServer";
 import { toSafeErrorMessage } from "@/lib/apiError";
 import { isMissingColumnError } from "@/lib/internalReportRecipients";
+import { normalizeWithdrawalMetric } from "@/lib/withdrawalRateImport";
 
 const ADMIN_PROFILE_COLUMNS = "id, email, name, role, is_active, last_login_at, created_at, updated_at, memo";
 
@@ -147,7 +148,7 @@ export async function GET(request: NextRequest) {
       qrLinks: qrLinksRes.data || [],
       questions: questionsRes.data || [],
       responses: responsesRes.data || [],
-      metrics: metricsRes.data || [],
+      metrics: (metricsRes.data || []).map(normalizeWithdrawalMetric),
       classScores: classScoresRes.data || [],
       monthlyScores: monthlyScoresRes.data || [],
       questionScores: questionScoresRes.data || [],
