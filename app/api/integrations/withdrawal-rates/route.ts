@@ -3,7 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabaseServer";
 import { toSafeErrorMessage } from "@/lib/apiError";
 import { logAction } from "@/lib/adminGuard";
 import { integrationApiKey, integrationRequestAuthorized } from "@/lib/integrationAuth";
-import { buildMemo, matchTeachers, parseIncomingRows } from "@/lib/withdrawalRateImport";
+import { buildMemo, matchTeachers, parseIncomingRows, rateToImport } from "@/lib/withdrawalRateImport";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
         {
           evaluation_period_id: periodRes.data.id,
           teacher_id: m.teacherId,
-          withdrawal_rate_percent: m.row.withdrawalRatePercent,
+          withdrawal_rate_percent: rateToImport(m.row),
           withdrawal_rate_memo: buildMemo(m.row, { yearMonth, confirmedBy: body?.confirmedBy, confirmedAt: body?.confirmedAt }),
           withdrawal_rate_input_at: inputAt
         },
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
       periodId: periodRes.data.id,
       periodTitle: periodRes.data.title,
       updated: matched.length,
-      matched: matched.map((m) => ({ teacher: m.row.teacher, teacherName: m.teacherName, withdrawalRatePercent: m.row.withdrawalRatePercent })),
+      matched: matched.map((m) => ({ teacher: m.row.teacher, teacherName: m.teacherName, withdrawalRatePercent: rateToImport(m.row), rateBasis: "adjusted" })),
       unmatched,
       skipped
     });

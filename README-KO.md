@@ -1,5 +1,14 @@
 # e강의평가 v2.7.0
 
+## Student Card 조정퇴원율과 제외 사유
+
+- Student Card의 `adjustedRatePercent`를 저장·순위·그래프에 적용합니다. 특수 퇴원은 원본 집계 기준대로 분자와 분모에서 모두 제외합니다. 0%와 분모 없음(null)을 구분합니다.
+- 원장·선생님 리포트의 퇴원율 페이지에 제외 사유별 인원을 표시합니다. 선생님 리포트에는 본인 내역만 표시하고 학생 이름·식별자는 전송하지 않습니다.
+- 제외 근거는 기존 `withdrawal_rate_memo` text에 버전이 있는 JSON으로 저장합니다. DB 스키마 변경은 없습니다. 기존 텍스트 메모도 읽어 조정값을 복원하되, 사유가 없으면 임의로 추정하지 않고 ‘사유 미전달’로 표시합니다.
+- 과거 확정 건은 Student Card에서 해당 월을 ‘다시 보내기’ 하면 당시 확정 자료에 남은 사유를 받을 수 있습니다. 이미 저장된 PDF·웹 리포트는 다시 생성해야 반영됩니다.
+- 관리자 일괄 저장은 미변경 연동값의 근거를 유지합니다. 실제 수동 수정한 행은 이전 제외 내역을 해제합니다.
+- 검증: `node --experimental-strip-types --test tests/withdrawal-rate-import.test.mjs`, `node --test tests/withdrawal-report-render.test.cjs`, `npm run build`.
+
 ## v2.7.0 — 학생 카드에서 확정한 월별 퇴원율이 선생님별 퇴원율에 자동으로 들어옵니다
 
 - 학생 카드(card.yussam.com)가 어느 달의 퇴원율을 **확정**하면, 선생님별 퇴원율이 그 달 평가월의 퇴원율 칸(관리자 화면에서

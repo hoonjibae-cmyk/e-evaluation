@@ -4,6 +4,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { formatScore, maskTeacherName, monthLabel } from "@/lib/score";
+import { normalizeWithdrawalMetric } from "@/lib/withdrawalRateImport";
 
 const APP_VERSION = "v2.6.19";
 const TOAST_AUTO_CLOSE_MS = 9000;
@@ -7371,7 +7372,7 @@ export default function AdminPage() {
             <div className="no-print" style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
               <div>
                 <h1 className="h1">퇴원율 입력</h1>
-                <p className="muted">v1.0에서는 관리자가 직접 입력합니다. 나중에 v2에서 자동 계산으로 바꿀 수 있습니다.</p>
+                <p className="muted">Student Card 연동값은 특수 퇴원을 분자·분모에서 제외한 조정퇴원율입니다. 직접 수정하면 해당 값의 연동 제외 내역은 해제됩니다.</p>
               </div>
               <select className="select" value={selectedReportPeriod?.id || ""} onChange={(e) => setSelectedReportPeriodId(e.target.value)}>
                 {(data?.periods || []).map((period: any) => <option key={period.id} value={period.id}>{period.title}</option>)}
@@ -7400,6 +7401,7 @@ export default function AdminPage() {
                           onChange={(e) => setWithdrawalDraft((prev) => ({ ...prev, [teacher.id]: e.target.value }))}
                           placeholder="예: 4.40"
                         />
+                        <WithdrawalAdjustmentNote metric={(data?.metrics || []).find((m: any) => m.teacher_id === teacher.id && m.evaluation_period_id === selectedReportPeriod?.id)} />
                       </td>
                     </tr>
                   ))}
@@ -8106,6 +8108,12 @@ function ReportKpi({ label, value, note }: { label: string; value: string; note?
   );
 }
 
+function WithdrawalAdjustmentNote({ metric }: { metric: any }) {
+  const note = metric?.withdrawal_adjustment_note || (metric ? normalizeWithdrawalMetric(metric).withdrawal_adjustment_note : "");
+  if (!note) return null;
+  return <div className="withdrawal-adjustment-note" style={{ fontSize: 12, lineHeight: 1.5, marginTop: 6, overflowWrap: "anywhere" }}>{note}</div>;
+}
+
 function ReportFooter({ period, teacher }: { period: any; teacher: any }) {
   return (
     <div className="report-footer">
@@ -8729,7 +8737,7 @@ function TeacherReport({
             <div className="withdrawal-focus-card">
               <span>{monthLabel(period?.year_month)} 본인 퇴원율</span>
               <b>{ownWithdrawalRate === null ? "-" : `${formatScore(ownWithdrawalRate)}%`}</b>
-              <small>관리자 확정 입력값</small>
+              <small>{metric?.withdrawal_adjustment_note ? "Student Card 확정 조정퇴원율" : "관리자 확정 입력값"}</small>
             </div>
             <div className="withdrawal-focus-card">
               <span>학원 목표 퇴원율</span>
@@ -8742,6 +8750,8 @@ function TeacherReport({
               <small>{withdrawalTeacherCount ? `총 ${withdrawalTeacherCount}명 중` : "퇴원율 입력 기준"}</small>
             </div>
           </div>
+
+          <WithdrawalAdjustmentNote metric={metric} />
 
           {ownWithdrawalRate !== null && (
             <div className={`withdrawal-goal-note ${withdrawalAboveTarget ? "alert" : "good"}`}>
@@ -8916,7 +8926,9 @@ function InternalReport({
   const withdrawalRateForTeacher = (teacherId: string) => {
     const metric = (metrics || []).find((row: any) => row.teacher_id === teacherId && (!periodId || row.evaluation_period_id === periodId));
     const rankingRow = (withdrawalRanking || []).find((row: any) => row.teacher_id === teacherId);
-    const value = Number(metric?.withdrawal_rate_percent ?? rankingRow?.withdrawal_rate_percent);
+    const raw = metric ? metric.withdrawal_rate_percent : rankingRow?.withdrawal_rate_percent;
+    if (raw === null || raw === undefined || raw === "") return null;
+    const value = Number(raw);
     return Number.isFinite(value) ? value : null;
   };
 
@@ -9479,7 +9491,7 @@ function InternalReport({
                     <td>{row.withdrawalRate === null ? "-" : `${row.withdrawalRank || index + 1}위`}</td>
                     <td><b>{row.teacher.name} 선생님</b></td>
                     <td>{row.score === null ? "-" : `${formatScore(row.score)}점`}</td>
-                    <td><b>{row.withdrawalRate === null ? "미입력" : `${formatScore(row.withdrawalRate)}%`}</b></td>
+                    <td><b>{row.withdrawalRate === null ? "미입력" : `${formatScore(row.withdrawalRate)}%`}</b><WithdrawalAdjustmentNote metric={(metrics || []).find((m: any) => m.teacher_id === row.teacher.id && (!periodId || m.evaluation_period_id === periodId))} /></td>
                     <td>{row.responseCount}건 / {row.classCount}개</td>
                     <td>{row.relationMemo}</td>
                     <td>{row.stabilityMemo}</td>
