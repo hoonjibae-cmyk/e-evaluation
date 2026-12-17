@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       ok: true,
       deleted,
-      message: `${period.title}의 QR ${deleted}건을 삭제했습니다. 다시 만들려면 'QR 전체 생성'을 눌러주세요. (새 QR은 새 주소로 발급되어 이전 인쇄본은 사용할 수 없습니다.)`
+      message: `${period.title}의 QR ${deleted}건을 삭제했습니다. 다시 만들려면 '누락된 QR만 생성'을 눌러주세요. (새 QR은 새 주소로 발급되어 이전 인쇄본은 사용할 수 없습니다.)`
     });
   } catch (error: any) {
     return NextResponse.json({ error: toSafeErrorMessage(error) }, { status: 500 });

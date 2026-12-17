@@ -2771,7 +2771,7 @@ export default function AdminPage() {
         })
       });
       await loadData();
-      setMessage(body.message || "선생님-반 배정을 저장했습니다. QR 출력 탭에서 QR 전체 생성을 눌러주세요.");
+      setMessage(body.message || "선생님-반 배정을 저장했습니다. QR 출력 탭에서 '누락된 QR만 생성'을 눌러주세요.");
     } catch (error: any) {
       setMessage(error.message);
     }
@@ -3038,7 +3038,8 @@ export default function AdminPage() {
 
       setQrBusy(true);
       setMessage([
-        "QR 링크를 생성하는 중입니다.",
+        "누락된 QR을 확인하고 생성하는 중입니다.",
+        "기존 QR 주소는 변경되지 않습니다. 기존 인쇄본도 그대로 사용할 수 있습니다.",
         `평가월: ${targetPeriod?.title || targetPeriod?.year_month || "선택 평가월"}`,
         `대상 배정: ${activeAssignmentCount}건`,
         "완료 또는 실패가 확인될 때까지 이 알림은 자동으로 닫히지 않습니다."
@@ -3050,7 +3051,9 @@ export default function AdminPage() {
       });
       await loadData();
       setQrBusy(false);
-      setMessage(body.message || `QR 링크 생성을 완료했습니다. 대상 배정 ${activeAssignmentCount}건을 확인했습니다.`);
+      setMessage(body.message || (body.created > 0
+        ? `누락된 QR ${body.created}개를 새로 생성했습니다. 기존 QR 주소와 인쇄본은 그대로 사용할 수 있습니다.`
+        : "새로 생성할 QR이 없습니다. 기존 QR 주소와 인쇄본은 그대로 사용할 수 있습니다."));
     } catch (error: any) {
       setQrBusy(false);
       setMessage(`QR 링크 생성에 실패했습니다.\n${error.message || "오류 내용을 확인할 수 없습니다."}`);
@@ -3072,7 +3075,7 @@ export default function AdminPage() {
     const periodLabel = targetPeriod?.title || targetPeriod?.year_month || "선택 평가월";
     const ok = window.confirm(
       `'${periodLabel}'의 QR ${qrCount}건을 전체 삭제할까요?\n\n` +
-        `· 다시 만들려면 'QR 전체 생성'을 눌러 새로 발급하면 됩니다.\n` +
+        `· 다시 만들려면 '누락된 QR만 생성'을 눌러 새로 발급하면 됩니다.\n` +
         `· 새로 만든 QR은 새 주소로 발급되므로, 이미 인쇄해 배포한 QR은 더 이상 열리지 않습니다.\n` +
         `· 이미 제출된 응답 데이터는 삭제되지 않고 그대로 보존됩니다.`
     );
@@ -6001,7 +6004,7 @@ export default function AdminPage() {
                 <button className="btn secondary" type="button" onClick={() => setSelectedAssignmentClassIds(activeClasses.map((classItem: any) => classItem.id))}>전체 반 선택</button>
                 <button className="btn secondary" type="button" onClick={() => setSelectedAssignmentClassIds([])}>전체 해제</button>
                 <button className="btn" type="button" onClick={createAssignment}>선택한 반 배정 저장</button>
-                <button className="btn soft" type="button" onClick={() => generateQrLinks(assignmentForm.evaluation_period_id || selectedAssignmentPeriod?.id)} disabled={qrBusy}>{qrBusy ? "QR 생성 중..." : "이 평가월 QR 생성"}</button>
+                <button className="btn soft" type="button" onClick={() => generateQrLinks(assignmentForm.evaluation_period_id || selectedAssignmentPeriod?.id)} disabled={qrBusy}>{qrBusy ? "QR 생성 중..." : "누락된 QR만 생성"}</button>
               </div>
 
               <div className="grid grid-3" style={{ marginTop: 16 }}>
@@ -6159,7 +6162,7 @@ export default function AdminPage() {
                 <button className="btn" onClick={runBulkImport}>붙여넣은 내용 등록하기</button>
                 {bulkType === "assignments" && (
                   <button className="btn secondary" onClick={() => generateQrLinks(bulkImportPeriodId || selectedAssignmentPeriod?.id || currentPeriod?.id)} disabled={qrBusy}>
-                    {qrBusy ? "QR 생성 중..." : "배정 후 QR 생성"}
+                    {qrBusy ? "QR 생성 중..." : "누락된 QR만 생성"}
                   </button>
                 )}
               </div>
@@ -6680,7 +6683,7 @@ export default function AdminPage() {
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 18 }}>
               <button className="btn secondary" onClick={() => checkDiagnostics()} disabled={diagnosticsBusy}>{diagnosticsBusy ? "점검 중..." : "저장/발송 환경 점검"}</button>
               <button className="btn" onClick={setupDemo}>샘플 데이터 만들기</button>
-              <button className="btn secondary" onClick={() => generateQrLinks()} disabled={qrBusy}>{qrBusy ? "QR 생성 중..." : "QR 전체 생성"}</button>
+              <button className="btn secondary" onClick={() => generateQrLinks()} disabled={qrBusy}>{qrBusy ? "QR 생성 중..." : "누락된 QR만 생성"}</button>
             </div>
             <div className="notice" style={{ marginTop: 14 }}>
               <b>실제 운영 권장 순서</b><br />
@@ -6761,7 +6764,7 @@ export default function AdminPage() {
                   </div>
                 </div>
                 <div className="btn-row">
-                  <button className="btn secondary" onClick={() => generateQrLinks(selectedQrPeriod?.id)} disabled={qrBusy}>{qrBusy ? "QR 생성 중..." : "QR 전체 생성"}</button>
+                  <button className="btn secondary" onClick={() => generateQrLinks(selectedQrPeriod?.id)} disabled={qrBusy}>{qrBusy ? "QR 생성 중..." : "누락된 QR만 생성"}</button>
                   <button className="btn danger" onClick={() => deleteAllQrLinks(selectedQrPeriod?.id)} disabled={qrBusy}>QR 전체 삭제</button>
                   <button className="btn" onClick={() => printQr("all")}>전체 출력</button>
                   <button className="btn soft" onClick={() => printQr("teacher")}>선생님별 출력 (1페이지)</button>
@@ -6769,6 +6772,8 @@ export default function AdminPage() {
                 </div>
               </div>
             </div>
+
+            <p className="muted small no-print" style={{ marginTop: 12 }}>선택한 평가월에서 QR이 없는 선생님·반 배정만 새로 생성합니다. 기존 QR 주소는 변경되지 않으며, 이미 출력한 QR도 그대로 사용할 수 있습니다.</p>
 
             <div className={`grid grid-2 qr-grid${qrFitPage ? " qr-fit-page" : ""}`} style={{ marginTop: 18 }}>
               {displayedQrLinks.map((link: any) => {
@@ -6796,7 +6801,7 @@ export default function AdminPage() {
               })}
             </div>
 
-            {!displayedQrLinks.length && <Empty message="이 평가월의 QR이 아직 없습니다. 선생님-반 배정 후 QR 전체 생성을 눌러주세요." />}
+            {!displayedQrLinks.length && <Empty message="이 평가월의 QR이 아직 없습니다. 선생님-반 배정 후 '누락된 QR만 생성'을 눌러주세요." />}
           </section>
         )}
 
