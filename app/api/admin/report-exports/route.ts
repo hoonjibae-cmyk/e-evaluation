@@ -155,7 +155,7 @@ async function resolveTeacherIdForExport(
 
   if (!anyTeacher.error && anyTeacher.data?.id) return anyTeacher.data.id;
 
-  throw new Error("원장 내부 확인용 저장본의 기준 선생님을 찾지 못했습니다. 선생님 관리에서 선생님 1명 이상을 먼저 등록해주세요.");
+  throw new Error("운영진 내부 확인용 저장본의 기준 선생님을 찾지 못했습니다. 선생님 관리에서 선생님 1명 이상을 먼저 등록해주세요.");
 }
 
 function storageFailurePayload(error: any, stage: string) {

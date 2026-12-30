@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     // 저장 직전에 재직·소속·Slack 연동을 HR Manager에서 다시 확인한다.
     const matches = (await listReportRecipientDirectory()).filter((staff) =>
       staff.empNo === empNo && staff.department === "교수부" && staff.role === "report_viewer");
-    if (matches.length !== 1) return NextResponse.json({ error: "원장 리포트 수신 후보가 아닙니다." }, { status: 404 });
+    if (matches.length !== 1) return NextResponse.json({ error: "운영진 리포트 수신 후보가 아닙니다." }, { status: 404 });
     const staff = matches[0];
     if (!staff.slackLinked) return NextResponse.json({ error: "HR Manager에서 Slack 계정을 먼저 연결해주세요." }, { status: 409 });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(staff.email)) {

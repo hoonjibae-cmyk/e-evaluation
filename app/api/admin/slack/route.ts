@@ -3,6 +3,7 @@ import { requireAdmin, logAction } from "@/lib/adminGuard";
 import { getSupabaseAdmin, getAppUrl } from "@/lib/supabaseServer";
 import { toSafeErrorMessage } from "@/lib/apiError";
 import { loadInternalReportRecipients } from "@/lib/internalReportRecipients";
+import { isInternalReportRecord } from "@/lib/reportAudience";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -65,12 +66,7 @@ function originFromRequest(request: NextRequest) {
 }
 
 function isInternalReportLink(link: any) {
-  const pages = link?.teacher_report_exports?.pages || {};
-  const title = String(link?.title || "");
-  return pages?.reportTemplate === "internal"
-    || pages?.audience === "director_internal"
-    || pages?.internalOnly === true
-    || title.includes("원장 내부 확인용");
+  return isInternalReportRecord(link);
 }
 
 // 저장된 Slack 연결 정보를 지웁니다. (퇴사 등으로 Slack 계정이 삭제/비활성화된 경우)
@@ -239,20 +235,20 @@ export async function POST(request: NextRequest) {
         throw new Error("비활성화된 리포트 링크는 발송할 수 없습니다.");
       }
       if (!isInternalReportLink(link)) {
-        throw new Error("원장 내부 확인용으로 생성된 리포트만 지정 수신자 DM으로 발송할 수 있습니다.");
+        throw new Error("운영진 내부 확인용으로 생성된 리포트만 지정 수신자 DM으로 발송할 수 있습니다.");
       }
 
-      // 수신 대상: 관리자 계정에서 '원장 리포트 수신'을 켠 활성 계정.
+      // 수신 대상: 관리자 계정에서 '운영진 리포트 수신'을 켠 활성 계정.
       // (지정된 수신자가 없거나 아직 SQL을 실행하지 않았다면 기존처럼 활성 총괄관리자 전원)
       const recipientLookup = await loadInternalReportRecipients(supabase);
       const admins = recipientLookup.recipients;
       if (!admins.length) {
-        throw new Error("원장 리포트를 받을 관리자 계정을 찾지 못했습니다. 관리자 계정 메뉴에서 '원장 리포트 수신'을 켜고 Slack 계정과 같은 이메일을 입력해주세요.");
+        throw new Error("운영진 리포트를 받을 관리자 계정을 찾지 못했습니다. 관리자 계정 메뉴에서 '운영진 리포트 수신'을 켜고 Slack 계정과 같은 이메일을 입력해주세요.");
       }
 
       const period = link.evaluation_periods;
       const reportUrl = `${originFromRequest(request)}/r/${link.token}`;
-      const messageText = `[원장 내부 확인용 리포트 생성 완료]\n\n평가월: ${period?.title || "강의평가"}\n리포트 유형: 원장 내부 확인용\n확인 링크: ${reportUrl}\n\n※ 지정된 원장 리포트 수신자에게만 DM으로 발송됩니다.`;
+      const messageText = `[운영진 내부 확인용 리포트 생성 완료]\n\n평가월: ${period?.title || "강의평가"}\n리포트 유형: 운영진 내부 확인용\n확인 링크: ${reportUrl}\n\n※ 지정된 운영진 리포트 수신자에게만 DM으로 발송됩니다.`;
 
       let sentCount = 0;
       const failures: string[] = [];
@@ -300,7 +296,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (sentCount === 0) {
-        throw new Error(`원장 리포트 Slack DM 발송 실패: ${failures[0] || "Slack 계정 이메일을 확인해주세요."}`);
+        throw new Error(`운영진 리포트 Slack DM 발송 실패: ${failures[0] || "Slack 계정 이메일을 확인해주세요."}`);
       }
 
       await logAction(supabase, guard.admin, "send_internal_report_to_recipients", "teacher_report_share_links", link.id, {
@@ -319,7 +315,7 @@ export async function POST(request: NextRequest) {
           : "";
       return NextResponse.json({
         ok: true,
-        message: `원장 리포트 Slack DM ${sentCount}건을 발송했습니다.${failureNotice}${fallbackNotice}`
+        message: `운영진 리포트 Slack DM ${sentCount}건을 발송했습니다.${failureNotice}${fallbackNotice}`
       });
     }
 
@@ -342,7 +338,7 @@ export async function POST(request: NextRequest) {
         throw new Error("비활성화된 리포트 링크는 발송할 수 없습니다.");
       }
       if (isInternalReportLink(link)) {
-        throw new Error("원장 내부 확인용 리포트는 일반 선생님 발송 기능을 사용할 수 없습니다. 지정된 원장 리포트 수신자 DM으로만 발송하세요.");
+        throw new Error("운영진 내부 확인용 리포트는 일반 선생님 발송 기능을 사용할 수 없습니다. 지정된 운영진 리포트 수신자 DM으로만 발송하세요.");
       }
 
       const teacher = link.teachers;

@@ -40,7 +40,7 @@ test('선생님 리포트는 본인 조정값 0%와 본인 제외 사유만 보�
   assert.match(html, /집계 제외 3명 \(이사 2명 · 고3 졸업 1명\)/);
   assert.doesNotMatch(html, /다른 선생님만의 사유/);
 });
-test('원장 리포트는 선생님별 제외 사유와 계산 불가(null)를 구분한다', () => {
+test('운영진 리포트는 선생님별 제외 사유와 계산 불가(null)를 구분한다', () => {
   const html = renderToStaticMarkup(React.createElement(InternalReport, common));
   assert.match(html, /집계 제외 3명 \(이사 2명 · 고3 졸업 1명\)/);
   assert.match(html, /다른 선생님만의 사유 1명/);

@@ -129,7 +129,7 @@ export function parseHrEvaluationDirectory(payload: unknown): HrEvaluationCandid
   return data.items.flatMap((item) => {
     if (!item || typeof item !== "object") throw new Error("HR directory staff is invalid");
     const row = item as Record<string, unknown>;
-    // 교수부는 관리자 계정 후보에서 제외한다. 원장 리포트 수신 후보는 별도 경로에서 읽는다.
+    // 교수부는 관리자 계정 후보에서 제외한다. 운영진 리포트 수신 후보는 별도 경로에서 읽는다.
     if (row.department === "교수부" && row.role === "report_viewer") return [];
     const allowed = (row.department === "경영지원" && row.role === "admin") ||
       (row.department === "교육운영팀" && row.role === "operations");
