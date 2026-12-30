@@ -1,4 +1,4 @@
-// 원장 내부 확인용 리포트의 Slack DM 수신 대상을 찾습니다.
+// 운영진 내부 확인용 리포트의 Slack DM 수신 대상을 찾습니다.
 //
 // 수신 대상은 admin_profiles.receives_internal_report = true 인 활성 계정입니다.
 // 권한(role)과는 별개라서, 일반관리자에게 총괄관리자 권한을 주지 않고도 리포트만 받게 할 수 있습니다.

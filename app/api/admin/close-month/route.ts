@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
             `${period.title} 설문조사가 마감 처리되었습니다.\n` +
             `처리자: ${closedBy}\n` +
             `상태: 진행중 → 마감(closed)\n\n` +
-            `이제 '원장 내부 확인용 리포트'를 생성하실 수 있습니다.\n${appUrl}`;
+            `이제 '운영진 내부 확인용 리포트'를 생성하실 수 있습니다.\n${appUrl}`;
 
           for (const admin of admins) {
             try {

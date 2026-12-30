@@ -224,7 +224,7 @@ function checkSlackTokenShape() {
         "Slack Bot Token 환경변수",
         "warn",
         "SLACK_BOT_TOKEN이 비어 있습니다. 웹 리포트 생성은 가능하지만 Slack DM은 실패합니다.",
-        "원장 내부 확인용 리포트는 총괄관리자 Slack DM 발송이 필요합니다.",
+        "운영진 내부 확인용 리포트는 총괄관리자 Slack DM 발송이 필요합니다.",
         "Vercel 환경변수에 SLACK_BOT_TOKEN을 등록한 뒤 재배포하세요.",
         "warning"
       )
@@ -343,10 +343,10 @@ async function checkSuperAdmins(supabase: ReturnType<typeof getSupabaseAdmin>) {
     if (!recipients.length) {
       return checkRow(
         "super_admins",
-        "원장 리포트 수신 대상",
+        "운영진 리포트 수신 대상",
         "fail",
-        "원장 리포트를 받을 관리자 계정이 없습니다.",
-        "관리자 계정 중 '원장 리포트 수신'이 켜진 활성 계정도, 활성 총괄관리자도 찾지 못했습니다.",
+        "운영진 리포트를 받을 관리자 계정이 없습니다.",
+        "관리자 계정 중 '운영진 리포트 수신'이 켜진 활성 계정도, 활성 총괄관리자도 찾지 못했습니다.",
         "관리자 계정 메뉴에서 수신 대상을 1명 이상 지정하고, Slack 계정과 같은 이메일을 입력하세요."
       );
     }
@@ -356,7 +356,7 @@ async function checkSuperAdmins(supabase: ReturnType<typeof getSupabaseAdmin>) {
     if (lookup.columnMissing) {
       return checkRow(
         "super_admins",
-        "원장 리포트 수신 대상",
+        "운영진 리포트 수신 대상",
         "warn",
         `수신자 지정 기능 SQL 미실행 · 활성 총괄관리자 ${recipients.length}명에게 발송됩니다.`,
         emails,
@@ -367,17 +367,17 @@ async function checkSuperAdmins(supabase: ReturnType<typeof getSupabaseAdmin>) {
     if (lookup.usedSuperAdminFallback) {
       return checkRow(
         "super_admins",
-        "원장 리포트 수신 대상",
+        "운영진 리포트 수신 대상",
         "warn",
         `지정된 수신자가 없어 활성 총괄관리자 ${recipients.length}명에게 발송됩니다.`,
         emails,
-        "관리자 계정 메뉴에서 '원장 리포트 수신'을 켜면 지정한 사람에게만 발송됩니다."
+        "관리자 계정 메뉴에서 '운영진 리포트 수신'을 켜면 지정한 사람에게만 발송됩니다."
       );
     }
 
     return checkRow(
       "super_admins",
-      "원장 리포트 수신 대상",
+      "운영진 리포트 수신 대상",
       "ok",
       `지정 수신자 ${recipients.length}명 확인`,
       emails,
@@ -386,9 +386,9 @@ async function checkSuperAdmins(supabase: ReturnType<typeof getSupabaseAdmin>) {
   } catch (error: any) {
     return checkRow(
       "super_admins",
-      "원장 리포트 수신 대상",
+      "운영진 리포트 수신 대상",
       "fail",
-      "원장 리포트 수신 대상 점검 중 오류가 발생했습니다.",
+      "운영진 리포트 수신 대상 점검 중 오류가 발생했습니다.",
       toSafeErrorMessage(error),
       "관리자 계정과 Supabase 연결을 확인하세요."
     );

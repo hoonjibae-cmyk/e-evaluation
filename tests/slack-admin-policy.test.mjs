@@ -49,7 +49,7 @@ test("로그인 전 직원도 HR 명부에서 조회하되 허용 부서와 권�
   assert.equal(parseHrEvaluationDirectory(withProfessor).length, 2);
 });
 
-test("교수부는 원장 리포트 수신 후보로만 조회하고 현재 재직·Slack 연동을 확인한다", () => {
+test("교수부는 운영진 리포트 수신 후보로만 조회하고 현재 재직·Slack 연동을 확인한다", () => {
   const teacher = { empNo: "E003", name: "교수부 직원", email: "TEACHER@example.com",
     department: "교수부", role: "report_viewer", slackLinked: true };
   const [staff] = parseReportRecipientDirectory({ app: "e-evaluation", count: 1, items: [teacher] });

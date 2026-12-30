@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import QRCode from "qrcode";
 import { formatScore, maskTeacherName, monthLabel } from "@/lib/score";
 import { normalizeWithdrawalMetric } from "@/lib/withdrawalRateImport";
+import { isInternalReportRecord } from "@/lib/reportAudience";
 
 const APP_VERSION = "v2.6.19";
 const TOAST_AUTO_CLOSE_MS = 9000;
@@ -186,7 +187,7 @@ const responseImportStatusLabels: Record<string, string> = {
 const roleLabels: Record<string, string> = {
   super_admin: "총괄관리자",
   general_admin: "일반관리자",
-  report_viewer: "원장 리포트 수신 전용"
+  report_viewer: "운영진 리포트 수신 전용"
 };
 
 const tabPermissions: Record<string, string[]> = {
@@ -732,7 +733,7 @@ function reportSnapshotCss() {
     .internal-teacher-comment-card li p { margin:.5mm 0 0; font-size:8pt; line-height:1.45; word-break:keep-all; overflow-wrap:anywhere; }
 
 
-/* v2.6.14 원장 내부 리포트: 만족도 × 퇴원율 사분면 그래프 */
+/* v2.6.14 운영진 내부 리포트: 만족도 × 퇴원율 사분면 그래프 */
 .internal-retention-scatter-card {
   margin: 14px 0;
   padding: 16px;
@@ -1911,12 +1912,7 @@ export default function AdminPage() {
   const isInternalReportTemplate = reportTemplate === "internal";
 
   function isInternalShareLink(link: any) {
-    const pages = link?.teacher_report_exports?.pages || {};
-    const title = String(link?.title || "");
-    return pages?.reportTemplate === "internal"
-      || pages?.audience === "director_internal"
-      || pages?.internalOnly === true
-      || title.includes("원장 내부 확인용");
+    return isInternalReportRecord(link);
   }
 
   useEffect(() => {
@@ -2281,7 +2277,7 @@ export default function AdminPage() {
       setDiagnosticsResult(body);
 
       const summary = body.summary || {};
-      const readyText = body.readyForInternalReport ? "원장 내부 확인용 Slack DM까지 준비됨" : "원장 내부용 Slack DM 설정 확인 필요";
+      const readyText = body.readyForInternalReport ? "운영진 내부 확인용 Slack DM까지 준비됨" : "운영진 내부용 Slack DM 설정 확인 필요";
       const baseMessage = body.message || body.error || "환경 점검 완료";
       if (!res.ok && !body.checks?.length) throw new Error(baseMessage);
       setMessage(`${baseMessage} 정상 ${summary.ok || 0}건 · 주의 ${summary.warning || 0}건 · 실패 ${summary.failed || 0}건 · ${readyText}`);
@@ -2706,7 +2702,7 @@ export default function AdminPage() {
       const body = await api("/api/admin/admins/report-recipients");
       setProfessorCandidates(Array.isArray(body.items) ? body.items : []);
       setSelectedProfessorEmpNo("");
-      setMessage("원장 리포트 수신 후보인 교수부 재직자를 불러왔습니다.");
+      setMessage("운영진 리포트 수신 후보인 교수부 재직자를 불러왔습니다.");
     } catch (error: any) {
       setMessage(error.message);
     } finally {
@@ -2724,7 +2720,7 @@ export default function AdminPage() {
       });
       setSelectedProfessorEmpNo("");
       await loadData();
-      setMessage(`${body.recipient.name} 직원을 원장 리포트 DM 수신자로 추가했습니다. 관리자 화면 접근 권한은 부여되지 않습니다.`);
+      setMessage(`${body.recipient.name} 직원을 운영진 리포트 DM 수신자로 추가했습니다. 관리자 화면 접근 권한은 부여되지 않습니다.`);
     } catch (error: any) {
       setMessage(error.message);
     } finally {
@@ -3219,7 +3215,7 @@ export default function AdminPage() {
       if (!confirmReportGeneration("pdf", reportTemplate === "internal" ? 1 : reportNodes.length)) return;
 
       setPdfBusy(true);
-      setMessage(reportTemplate === "internal" ? "원장 내부 확인용 PDF 1건을 생성하는 중입니다. 용량이 크면 자동 압축 모드로 다시 생성합니다." : `PDF ${reportNodes.length}건을 생성하는 중입니다. 선생님 수와 응답 수가 많으면 시간이 걸릴 수 있습니다.`);
+      setMessage(reportTemplate === "internal" ? "운영진 내부 확인용 PDF 1건을 생성하는 중입니다. 용량이 크면 자동 압축 모드로 다시 생성합니다." : `PDF ${reportNodes.length}건을 생성하는 중입니다. 선생님 수와 응답 수가 많으면 시간이 걸릴 수 있습니다.`);
 
       let storedCount = 0;
       let failedCount = 0;
@@ -3235,7 +3231,7 @@ export default function AdminPage() {
           const isInternalPdf = reportTemplate === "internal";
           let blob = await createPdfBlobFromReportNode(node, filename, isInternalPdf ? "compact" : "normal");
           if (isInternalPdf && blob.size > VERCEL_SAFE_UPLOAD_BYTES) {
-            setMessage("원장 내부 확인용 PDF 용량이 커서 고압축 모드로 다시 생성하는 중입니다.");
+            setMessage("운영진 내부 확인용 PDF 용량이 커서 고압축 모드로 다시 생성하는 중입니다.");
             blob = await createPdfBlobFromReportNode(node, filename, "ultraCompact");
           }
           const body = await uploadPdfExport(blob, {
@@ -3381,7 +3377,7 @@ export default function AdminPage() {
       setWebReportBusy(true);
       setMessage(
         isInternal
-          ? "원장 내부 확인용 웹 리포트 링크를 생성하고 원장 리포트 수신자 Slack DM을 준비하는 중입니다."
+          ? "운영진 내부 확인용 웹 리포트 링크를 생성하고 운영진 리포트 수신자 Slack DM을 준비하는 중입니다."
           : `웹 리포트 링크 ${reportNodes.length}건을 생성하는 중입니다. 실패하면 첫 번째 실패 사유를 화면에 표시합니다.`
       );
 
@@ -3396,7 +3392,7 @@ export default function AdminPage() {
         const teacherId = node.getAttribute("data-report-teacher-id") || "";
         const teacherName = node.getAttribute("data-report-teacher-name") || "선생님";
         const title = isInternal
-          ? `${period.title || "강의평가"} 원장 내부 확인용 웹 리포트`
+          ? `${period.title || "강의평가"} 운영진 내부 확인용 웹 리포트`
           : `${period.title || "강의평가"} ${teacherName} 웹 리포트`;
         const html = buildWebReportSnapshotHtml(node, title);
 
@@ -3407,7 +3403,7 @@ export default function AdminPage() {
               action: "create_from_html",
               evaluationPeriodId: period.id,
               teacherId,
-              teacherName: isInternal ? "원장 내부 확인용" : teacherName,
+              teacherName: isInternal ? "운영진 내부 확인용" : teacherName,
               periodTitle: period.title || period.year_month,
               pages: reportPagesMetadata(),
               monthCount: reportMonthCount,
@@ -3441,10 +3437,10 @@ export default function AdminPage() {
               shareLinkId: internalShareLinkId
             })
           });
-          internalSlackMessage = slackBody?.message || "원장 리포트 Slack DM을 발송했습니다.";
+          internalSlackMessage = slackBody?.message || "운영진 리포트 Slack DM을 발송했습니다.";
         } catch (error: any) {
           internalSlackFailed = true;
-          internalSlackMessage = `원장 리포트 Slack DM 발송 실패: ${error?.message || "알 수 없는 오류"}`;
+          internalSlackMessage = `운영진 리포트 Slack DM 발송 실패: ${error?.message || "알 수 없는 오류"}`;
         }
       }
 
@@ -3456,9 +3452,9 @@ export default function AdminPage() {
         const slackNotice = internalSlackMessage ? ` ${internalSlackMessage}` : "";
         const safeNotice = " 일반 선생님 대상 Slack 발송은 차단했습니다.";
         if (failedCount || internalSlackFailed) {
-          setMessage(`원장 내부 확인용 웹 리포트 링크 ${createdCount}건 생성, 실패 ${failedCount}건.${firstReason}${slackNotice}${safeNotice}`);
+          setMessage(`운영진 내부 확인용 웹 리포트 링크 ${createdCount}건 생성, 실패 ${failedCount}건.${firstReason}${slackNotice}${safeNotice}`);
         } else {
-          setMessage(`원장 내부 확인용 웹 리포트 링크 ${createdCount}건을 생성했습니다.${slackNotice}${safeNotice}`);
+          setMessage(`운영진 내부 확인용 웹 리포트 링크 ${createdCount}건을 생성했습니다.${slackNotice}${safeNotice}`);
         }
         return;
       }
@@ -3566,11 +3562,11 @@ export default function AdminPage() {
   async function sendInternalSlackReport(link: any) {
     try {
       if (!isInternalShareLink(link)) {
-        setMessage("원장 리포트 DM은 원장 내부 확인용 리포트에만 사용할 수 있습니다.");
+        setMessage("운영진 리포트 DM은 운영진 내부 확인용 리포트에만 사용할 수 있습니다.");
         return;
       }
       const periodTitle = link.evaluation_periods?.title || selectedReportPeriod?.title || "강의평가";
-      if (!window.confirm(`${periodTitle} 원장 내부 확인용 리포트 링크를 원장 리포트 수신자에게 Slack DM으로 발송할까요?
+      if (!window.confirm(`${periodTitle} 운영진 내부 확인용 리포트 링크를 운영진 리포트 수신자에게 Slack DM으로 발송할까요?
 
 일반 선생님에게는 발송되지 않습니다.`)) return;
       setSlackBusy(`internal-${link.id}`);
@@ -3579,9 +3575,9 @@ export default function AdminPage() {
         body: JSON.stringify({ action: "send_internal_report", shareLinkId: link.id })
       });
       await loadData();
-      setMessage(body.message || "원장 리포트 Slack DM을 발송했습니다.");
+      setMessage(body.message || "운영진 리포트 Slack DM을 발송했습니다.");
     } catch (error: any) {
-      setMessage(`원장 리포트 Slack DM 발송 실패: ${error.message}`);
+      setMessage(`운영진 리포트 Slack DM 발송 실패: ${error.message}`);
     } finally {
       setSlackBusy("");
     }
@@ -3590,7 +3586,7 @@ export default function AdminPage() {
   async function sendSlackReport(link: any) {
     try {
       if (isInternalShareLink(link)) {
-        setMessage("원장 내부 확인용 리포트는 일반 선생님 발송 기능을 사용할 수 없습니다. 지정된 원장 리포트 수신자에게만 DM이 발송됩니다.");
+        setMessage("운영진 내부 확인용 리포트는 일반 선생님 발송 기능을 사용할 수 없습니다. 지정된 운영진 리포트 수신자에게만 DM이 발송됩니다.");
         return;
       }
       const teacherName = link.teachers?.name || "선생님";
@@ -3652,7 +3648,7 @@ export default function AdminPage() {
       const connected = targets.filter((link: any) => link.teachers?.slack_user_id);
 
       if (!periodId) throw new Error("평가월을 선택해주세요.");
-      if (!targets.length) throw new Error("선택 평가월에 선생님에게 발송할 웹 리포트 링크가 없습니다. 원장 내부 확인용 링크는 일괄 발송 대상에서 제외됩니다.");
+      if (!targets.length) throw new Error("선택 평가월에 선생님에게 발송할 웹 리포트 링크가 없습니다. 운영진 내부 확인용 링크는 일괄 발송 대상에서 제외됩니다.");
       if (!connected.length) throw new Error("Slack 연결이 완료된 선생님 링크가 없습니다. 선생님 관리에서 Slack 연결 확인을 먼저 실행해주세요.");
 
       const ok = window.confirm(`선택 평가월의 Slack 연결 완료 리포트 ${connected.length}건을 일괄 발송할까요?\n미연결 또는 비활성 링크는 제외됩니다.`);
@@ -4993,7 +4989,7 @@ export default function AdminPage() {
   }, [reportMode, activeTeachers, selectedTeacher]);
 
   function reportTemplateLabel(template = reportTemplate) {
-    if (template === "internal") return "원장 내부 확인용";
+    if (template === "internal") return "운영진 내부 확인용";
     if (template === "summary") return "간단 요약형";
     return "선생님 전달용";
   }
@@ -5029,10 +5025,10 @@ export default function AdminPage() {
       audience: isInternal ? "director_internal" : "teacher_delivery",
       internalOnly: isInternal,
       templateLabel: reportTemplateLabel(template),
-      targetLabel: isInternal ? "원장 리포트 수신자 전용" : "선택된 선생님",
+      targetLabel: isInternal ? "운영진 리포트 수신자 전용" : "선택된 선생님",
       teacherSlackAllowed: !isInternal,
       superAdminSlackRequired: isInternal,
-      slackPolicyLabel: isInternal ? "지정된 원장 리포트 수신자에게만 Slack DM 발송" : "선생님 Slack DM 발송 가능",
+      slackPolicyLabel: isInternal ? "지정된 운영진 리포트 수신자에게만 Slack DM 발송" : "선생님 Slack DM 발송 가능",
       generationGuard: "프론트 확인창 + API 발송 정책 이중 차단",
       deliveryPolicyVersion: APP_VERSION
     };
@@ -5065,7 +5061,7 @@ export default function AdminPage() {
     const policy = reportDeliveryPolicy();
     const kindLabel = kind === "pdf" ? "PDF 자동 생성/저장" : kind === "snapshot" ? "웹 저장본 보관" : "웹 리포트 생성";
     const deliveryLine = reportTemplate === "internal"
-      ? "발송 대상: 지정된 원장 리포트 수신자 Slack DM만 발송"
+      ? "발송 대상: 지정된 운영진 리포트 수신자 Slack DM만 발송"
       : `발송 대상: ${reportMode === "all" ? `선택월 전체 선생님 ${targetCount}명` : reportTargetLabel()} / 선생님 Slack DM은 링크 관리에서 별도 실행`;
     const disabledLine = reportTemplate === "internal"
       ? "출력 대상/선생님 선택값: 적용하지 않음"
@@ -5082,7 +5078,7 @@ export default function AdminPage() {
       disabledLine,
       "",
       reportTemplate === "internal"
-        ? "확인: 원장 내부 확인용 리포트는 지정 수신자에게만 발송됩니다."
+        ? "확인: 운영진 내부 확인용 리포트는 지정 수신자에게만 발송됩니다."
         : "확인: 생성 후 리포트 링크 관리에서 Slack 발송 대상과 결과를 다시 확인하세요."
     ].join("\n"));
   }
@@ -5101,7 +5097,7 @@ export default function AdminPage() {
         <div className="delivery-policy-head">
           <div>
             <h2 className="h2">저장/발송 환경 점검</h2>
-            <p className="muted small">Supabase 연결, Storage PDF 저장 권한, 웹 링크 테이블, Slack Bot Token, 원장 리포트 수신 대상을 한 번에 확인합니다.</p>
+            <p className="muted small">Supabase 연결, Storage PDF 저장 권한, 웹 링크 테이블, Slack Bot Token, 운영진 리포트 수신 대상을 한 번에 확인합니다.</p>
           </div>
           <button
             className="btn secondary"
@@ -5122,7 +5118,7 @@ export default function AdminPage() {
             </div>
             <div className={diagnosticsResult.ok ? "notice small" : "notice danger small"} style={{ marginTop: 12, whiteSpace: "pre-line" }}>
               <b>{diagnosticsResult.message || (diagnosticsResult.ok ? "환경 점검 통과" : "환경 점검 확인 필요")}</b>
-              <br />원장 내부 확인용 리포트는 Storage 저장이 성공하더라도 Slack Bot Token과 수신자 이메일이 맞지 않으면 DM 발송에 실패할 수 있습니다.
+              <br />운영진 내부 확인용 리포트는 Storage 저장이 성공하더라도 Slack Bot Token과 수신자 이메일이 맞지 않으면 DM 발송에 실패할 수 있습니다.
             </div>
             <div className="table-wrap" style={{ marginTop: 12 }}>
               <table>
@@ -6201,10 +6197,10 @@ export default function AdminPage() {
 
         {tab === "admins" && currentAdmin?.role === "super_admin" && (
           <section className="card">
-            <h1 className="h1">직원 계정과 원장 리포트 수신</h1>
+            <h1 className="h1">직원 계정과 운영진 리포트 수신</h1>
             <p className="muted">
               {slackAuthStatus.enforced
-                ? "직원 이름과 권한은 HR Manager의 재직·소속 정보를 기준으로 합니다. 경영지원·교육운영팀은 Slack으로 로그인하며, 선택한 교수부 직원은 원장 리포트 DM만 받습니다."
+                ? "직원 이름과 권한은 HR Manager의 재직·소속 정보를 기준으로 합니다. 경영지원·교육운영팀은 Slack으로 로그인하며, 선택한 교수부 직원은 운영진 리포트 DM만 받습니다."
                 : "총괄관리자만 접근할 수 있습니다. 일반관리자는 QR 출력, 제출 현황, 결과 분석, 결과지 출력 중심으로 제한됩니다."}
             </p>
 
@@ -6236,20 +6232,20 @@ export default function AdminPage() {
                     <option value="inactive">비활성</option>
                   </select>
                 </Field>
-                <Field label="원장 리포트 수신">
+                <Field label="운영진 리포트 수신">
                   <label className="choice" style={{ justifyContent: "flex-start" }}>
                     <input
                       type="checkbox"
                       checked={newAdmin.receives_internal_report === true}
                       onChange={(e) => setNewAdmin({ ...newAdmin, receives_internal_report: e.target.checked })}
                     />
-                    <span>원장 내부 확인용 리포트 Slack DM 받기</span>
+                    <span>운영진 내부 확인용 리포트 Slack DM 받기</span>
                   </label>
                 </Field>
               </div>
               <div className="notice small" style={{ marginTop: 12 }}>
-                <b>원장 리포트 수신 대상</b><br />
-                '원장 내부 확인용' 웹 리포트를 생성하면 여기서 체크한 관리자에게 Slack DM으로 링크가 발송됩니다.
+                <b>운영진 리포트 수신 대상</b><br />
+                '운영진 내부 확인용' 웹 리포트를 생성하면 여기서 체크한 관리자에게 Slack DM으로 링크가 발송됩니다.
                 권한(총괄/일반)과는 별개로 동작하므로, 일반관리자에게 총괄관리자 권한을 주지 않고도 리포트만 받게 할 수 있습니다.
                 <br />Slack 계정과 <b>같은 이메일</b>을 입력해야 DM이 도착합니다. 체크된 사람이 한 명도 없으면 기존처럼 활성 총괄관리자 전원에게 발송됩니다.
               </div>
@@ -6293,14 +6289,14 @@ export default function AdminPage() {
 
             {slackAuthStatus.enforced && (
               <div className="card" style={{ marginTop: 18 }}>
-                <h2 className="h2">교수부 원장 리포트 수신자</h2>
-                <p className="muted small">교수부 전체가 아닌, 여기에서 직접 선택한 재직자에게만 원장 리포트 Slack DM을 보냅니다. 이 계정은 관리자 화면에 로그인할 수 없고 DM에 담긴 리포트 링크만 열람합니다.</p>
+                <h2 className="h2">교수부 운영진 리포트 수신자</h2>
+                <p className="muted small">교수부 전체가 아닌, 여기에서 직접 선택한 재직자에게만 운영진 리포트 Slack DM을 보냅니다. 이 계정은 관리자 화면에 로그인할 수 없고 DM에 담긴 리포트 링크만 열람합니다.</p>
                 <button className="btn secondary" type="button" onClick={loadProfessorCandidates} disabled={professorBusy}>
                   {professorBusy ? "처리 중..." : "교수부 직원 명부 불러오기"}
                 </button>
                 {professorCandidates && (
                   <div className="grid grid-3" style={{ marginTop: 12, alignItems: "end" }}>
-                    <Field label="원장 리포트를 받을 직원">
+                    <Field label="운영진 리포트를 받을 직원">
                       <select className="select" value={selectedProfessorEmpNo} onChange={(e) => setSelectedProfessorEmpNo(e.target.value)}>
                         <option value="">직원을 선택해주세요</option>
                         {professorCandidates
@@ -6312,7 +6308,7 @@ export default function AdminPage() {
                           ))}
                       </select>
                     </Field>
-                    <button className="btn" type="button" onClick={addProfessorRecipient} disabled={!selectedProfessorEmpNo || professorBusy}>원장 리포트 수신자로 추가</button>
+                    <button className="btn" type="button" onClick={addProfessorRecipient} disabled={!selectedProfessorEmpNo || professorBusy}>운영진 리포트 수신자로 추가</button>
                   </div>
                 )}
                 {professorCandidates?.length === 0 && (
@@ -6329,7 +6325,7 @@ export default function AdminPage() {
                     <th>이름</th>
                     <th>권한</th>
                     <th>상태</th>
-                    <th>원장 리포트 수신</th>
+                    <th>운영진 리포트 수신</th>
                     <th>마지막 로그인</th>
                     {!slackAuthStatus.enforced && <th>비밀번호 재설정</th>}
                     <th>기능</th>
@@ -7435,7 +7431,7 @@ export default function AdminPage() {
                   PDF 생성 후 열기
                 </button>
                 <button className="btn soft" onClick={createWebReportLinks} disabled={webReportBusy}>
-                  {webReportBusy ? "웹 리포트 생성 중..." : (isInternalReportTemplate ? "내부 웹 리포트 생성 + 원장 리포트 DM" : "웹 리포트 생성하기")}
+                  {webReportBusy ? "웹 리포트 생성 중..." : (isInternalReportTemplate ? "내부 웹 리포트 생성 + 운영진 리포트 DM" : "웹 리포트 생성하기")}
                 </button>
               </div>
               <p className="muted" style={{ marginTop: 10 }}>
@@ -7457,7 +7453,7 @@ export default function AdminPage() {
                   <select className="select" value={reportTemplate} onChange={(e) => applyReportTemplate(e.target.value as "teacher" | "summary" | "internal")}>
                     <option value="teacher">선생님 전달용</option>
                     <option value="summary">간단 요약형</option>
-                    <option value="internal">원장 내부 확인용</option>
+                    <option value="internal">운영진 내부 확인용</option>
                   </select>
                 </Field>
                 <Field label="출력 대상">
@@ -7470,7 +7466,7 @@ export default function AdminPage() {
                     <option value="single">선택한 선생님 1명</option>
                     <option value="all">전체 선생님 일괄 출력</option>
                   </select>
-                  {isInternalReportTemplate ? <p className="muted small" style={{ marginTop: 6 }}>원장 내부 확인용은 전체 선생님 실명 데이터를 기준으로 생성되어 출력 대상 선택이 적용되지 않습니다.</p> : null}
+                  {isInternalReportTemplate ? <p className="muted small" style={{ marginTop: 6 }}>운영진 내부 확인용은 전체 선생님 실명 데이터를 기준으로 생성되어 출력 대상 선택이 적용되지 않습니다.</p> : null}
                 </Field>
                 <Field label="선생님">
                   <select
@@ -7481,7 +7477,7 @@ export default function AdminPage() {
                   >
                     {(data?.teachers || []).map((teacher: any) => <option key={teacher.id} value={teacher.id}>{teacher.name} 선생님</option>)}
                   </select>
-                  {isInternalReportTemplate ? <p className="muted small" style={{ marginTop: 6 }}>선생님 선택은 비활성화됩니다. 생성 후 원장 리포트 수신자 Slack DM으로만 전달됩니다.</p> : null}
+                  {isInternalReportTemplate ? <p className="muted small" style={{ marginTop: 6 }}>선생님 선택은 비활성화됩니다. 생성 후 운영진 리포트 수신자 Slack DM으로만 전달됩니다.</p> : null}
                 </Field>
                 <Field label={isInternalReportTemplate ? "내부 리포트 기준" : "1페이지 점수표 기간"}>
                   {isInternalReportTemplate ? (
@@ -7639,9 +7635,9 @@ export default function AdminPage() {
                     <p>표지·트렌드·순위 중심의 짧은 리포트입니다.</p>
                   </div>
                   <div className="delivery-policy-card warn">
-                    <b>원장 내부 확인용</b>
-                    <span>원장 리포트 수신자 DM만 허용</span>
-                    <p>출력 대상/선생님 선택을 무시하고 지정된 원장 리포트 수신자에게만 발송합니다.</p>
+                    <b>운영진 내부 확인용</b>
+                    <span>운영진 리포트 수신자 DM만 허용</span>
+                    <p>출력 대상/선생님 선택을 무시하고 지정된 운영진 리포트 수신자에게만 발송합니다.</p>
                   </div>
                 </div>
               </div>
@@ -7649,15 +7645,15 @@ export default function AdminPage() {
               <div className="template-guide-grid" style={{ marginTop: 16 }}>
                 <div className="notice small"><b>선생님 전달용</b><br />학생 이름 미표시, 타 선생님 이름 마스킹, 선생님에게 직접 전달하는 기본 리포트입니다.</div>
                 <div className="notice small"><b>간단 요약형</b><br />표지, 1페이지 트렌드, 3·4페이지 순위 중심으로 짧게 출력합니다.</div>
-                <div className="notice small"><b>원장 내부 확인용</b><br />전체 평가 요약, 선생님별 순위 변화, 퇴원율-강의평가 관계, 코멘트는 답변 내용이 아니라 문항 기준으로 묶어 내부 검토용으로 확인합니다.</div>
+                <div className="notice small"><b>운영진 내부 확인용</b><br />전체 평가 요약, 선생님별 순위 변화, 퇴원율-강의평가 관계, 코멘트는 답변 내용이 아니라 문항 기준으로 묶어 내부 검토용으로 확인합니다.</div>
               </div>
 
               <div className="notice" style={{ marginTop: 16 }}>
                 <b>결과지 저장 방식</b>
                 <br />[PDF 자동 생성/저장]은 현재 결과지 화면을 PDF 파일로 만들어 Supabase Storage에 저장합니다.
                 <br />[웹 리포트 생성하기]는 선생님에게 공유할 수 있는 /r/토큰 링크를 만듭니다. 링크는 만료되지 않으며 리포트 링크 관리에서 비활성화/재생성할 수 있습니다.
-                <br />단, <b>원장 내부 확인용</b>은 일반 선생님 발송을 차단하고, 생성 완료 시 지정된 원장 리포트 수신자에게만 Slack DM을 보냅니다.
-                <br />전체 선생님 일괄 생성은 선생님 수와 응답 수가 많으면 시간이 오래 걸릴 수 있습니다. 원장 내부 확인용은 단일 내부 리포트 1건으로 생성됩니다.
+                <br />단, <b>운영진 내부 확인용</b>은 일반 선생님 발송을 차단하고, 생성 완료 시 지정된 운영진 리포트 수신자에게만 Slack DM을 보냅니다.
+                <br />전체 선생님 일괄 생성은 선생님 수와 응답 수가 많으면 시간이 오래 걸릴 수 있습니다. 운영진 내부 확인용은 단일 내부 리포트 1건으로 생성됩니다.
               </div>
             </div>
 
@@ -7667,7 +7663,7 @@ export default function AdminPage() {
                   <div
                     className="report-teacher-set"
                     data-report-teacher-id={activeTeachers[0]?.id || selectedTeacher?.id || ""}
-                    data-report-teacher-name="원장 내부 확인용"
+                    data-report-teacher-name="운영진 내부 확인용"
                     data-report-template="internal"
                   >
                     <InternalReport
@@ -7686,7 +7682,7 @@ export default function AdminPage() {
                     />
                   </div>
                 ) : (
-                  <Empty message="원장 내부 확인용 리포트를 만들 선생님 데이터가 없습니다." />
+                  <Empty message="운영진 내부 확인용 리포트를 만들 선생님 데이터가 없습니다." />
                 ))
               ) : (
                 reportTeachers.length ? reportTeachers.map((teacher: any) => {
@@ -7736,7 +7732,7 @@ export default function AdminPage() {
                 <button className="btn" onClick={() => setTab("report")}>웹 리포트 생성하러 가기</button>
                 <select className="select" value={reportLinkStatusFilter} onChange={(e) => setReportLinkStatusFilter(e.target.value)} style={{ maxWidth: 170 }}>
                   <option value="all">전체 링크</option>
-                  <option value="internal">원장 내부용</option>
+                  <option value="internal">운영진 내부용</option>
                   <option value="active">사용중</option>
                   <option value="connected">Slack 연결</option>
                   <option value="disconnected">Slack 미연결</option>
@@ -7760,7 +7756,7 @@ export default function AdminPage() {
 
             <div className="grid grid-4" style={{ marginTop: 18 }}>
               <Stat label="선택월 웹 링크" value={`${reportLinkSlackSummary.total}건`} />
-              <Stat label="원장 내부용" value={`${reportLinkSlackSummary.internal || 0}건`} onClick={() => setReportLinkStatusFilter("internal")} />
+              <Stat label="운영진 내부용" value={`${reportLinkSlackSummary.internal || 0}건`} onClick={() => setReportLinkStatusFilter("internal")} />
               <Stat label="Slack 연결 완료" value={`${reportLinkSlackSummary.connected}건`} />
               <Stat label="Slack/DM 발송 완료" value={`${reportLinkSlackSummary.sent}건`} />
               <Stat label="Slack 미발송" value={`${reportLinkSlackSummary.unsent}건`} onClick={() => setReportLinkStatusFilter("unsent")} />
@@ -7773,7 +7769,7 @@ export default function AdminPage() {
               <br />선생님 관리에서 Slack 이메일을 입력하고 [Slack 연결 확인]을 먼저 실행하세요.
               <br />Vercel 환경변수 <b>SLACK_BOT_TOKEN</b>이 있어야 DM 발송이 됩니다. 이 값에는 NEXT_PUBLIC_을 붙이면 안 됩니다.
               <br />Slack App 권한은 chat:write, im:write, users:read.email을 권장합니다.
-              <br /><b>원장 내부 확인용</b> 링크는 선생님 DM 버튼이 표시되지 않고, 원장 리포트 DM 재발송 버튼만 사용할 수 있습니다.
+              <br /><b>운영진 내부 확인용</b> 링크는 선생님 DM 버튼이 표시되지 않고, 운영진 리포트 DM 재발송 버튼만 사용할 수 있습니다.
             </div>
 
             <div className="table-wrap" style={{ marginTop: 18 }}>
@@ -7800,10 +7796,10 @@ export default function AdminPage() {
                       <tr key={link.id}>
                         <td>{formatDateTime(link.created_at)}</td>
                         <td>{link.evaluation_periods?.title || "-"}</td>
-                        <td>{internalLink ? <span className="badge warn">원장 내부 확인용</span> : (teacher.name ? `${teacher.name} 선생님` : "-")}</td>
+                        <td>{internalLink ? <span className="badge warn">운영진 내부 확인용</span> : (teacher.name ? `${teacher.name} 선생님` : "-")}</td>
                         <td>
-                          <span className={internalLink ? "badge warn" : "badge"}>{link.teacher_report_exports?.pages?.templateLabel || (internalLink ? "원장 내부 확인용" : "선생님 전달용")}</span>
-                          <div className="muted small">{internalLink ? "원장 리포트 수신자 전용 · 직원 발송 차단" : "선생님 발송 가능"}</div>
+                          <span className={internalLink ? "badge warn" : "badge"}>{internalLink ? "운영진 내부 확인용" : (link.teacher_report_exports?.pages?.templateLabel || "선생님 전달용")}</span>
+                          <div className="muted small">{internalLink ? "운영진 리포트 수신자 전용 · 직원 발송 차단" : "선생님 발송 가능"}</div>
                         </td>
                         <td>
                           {link.is_active !== false ? <span className="badge ok">사용중</span> : <span className="badge danger">비활성</span>}
@@ -7814,7 +7810,7 @@ export default function AdminPage() {
                           <div className="muted small">마지막: {link.last_viewed_at ? formatDateTime(link.last_viewed_at) : "-"}</div>
                         </td>
                         <td>
-                          {internalLink ? <span className="badge warn">원장 리포트 전용</span> : (teacher.slack_user_id ? <span className="badge ok">연결됨</span> : <span className="badge">미연결</span>)}
+                          {internalLink ? <span className="badge warn">운영진 리포트 전용</span> : (teacher.slack_user_id ? <span className="badge ok">연결됨</span> : <span className="badge">미연결</span>)}
                           {latestSlackLog ? (
                             <div style={{ marginTop: 6 }}>
                               {latestSlackLog.status === "sent" ? <span className="badge ok">발송 완료</span> : <span className="badge danger">발송 실패</span>}
@@ -7822,7 +7818,7 @@ export default function AdminPage() {
                               {latestSlackLog.error_message ? <div className="muted small">{latestSlackLog.error_message}</div> : null}
                             </div>
                           ) : (
-                            <div className="muted small">{internalLink ? "원장 리포트 DM 이력 없음" : "Slack 발송 이력 없음"}</div>
+                            <div className="muted small">{internalLink ? "운영진 리포트 DM 이력 없음" : "Slack 발송 이력 없음"}</div>
                           )}
                           <div className="muted small">{internalLink ? "일반 선생님 발송 차단" : (teacher.slack_email || "Slack 이메일 없음")}</div>
                         </td>
@@ -7831,7 +7827,7 @@ export default function AdminPage() {
                             <button className="btn secondary" onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>웹 링크 열기</button>
                             {internalLink ? (
                               <button className="btn soft" onClick={() => sendInternalSlackReport(link)} disabled={slackBusy === `internal-${link.id}` || link.is_active === false}>
-                                {slackBusy === `internal-${link.id}` ? "원장 리포트 DM 발송 중..." : "원장 리포트 DM 발송"}
+                                {slackBusy === `internal-${link.id}` ? "운영진 리포트 DM 발송 중..." : "운영진 리포트 DM 발송"}
                               </button>
                             ) : (
                               <button className="btn" onClick={() => sendSlackReport(link)} disabled={slackBusy === `send-${link.id}` || link.is_active === false}>
@@ -7873,7 +7869,7 @@ export default function AdminPage() {
                     {(data?.slackMessageLogs || []).length ? (data?.slackMessageLogs || []).slice(0, 30).map((log: any) => (
                       <tr key={log.id}>
                         <td>{formatDateTime(log.created_at)}</td>
-                        <td>{log.teachers?.name ? `${log.teachers.name} 선생님` : (log.teacher_id ? "-" : "원장 리포트 수신자")}</td>
+                        <td>{log.teachers?.name ? `${log.teachers.name} 선생님` : (log.teacher_id ? "-" : "운영진 리포트 수신자")}</td>
                         <td>{log.evaluation_periods?.title || "-"}</td>
                         <td>{log.status === "sent" ? <span className="badge ok">발송 성공</span> : <span className="badge danger">발송 실패</span>}</td>
                         <td>{log.error_message || "-"}</td>
@@ -7894,7 +7890,7 @@ export default function AdminPage() {
               <div>
                 <h1 className="h1">결과지 출력 이력</h1>
                 <p className="muted">
-                  서버에 보관한 PDF와 웹 리포트 저장본을 다시 열 수 있습니다. 원장 내부 확인용은 별도 표시되며 직원 발송 정책과 함께 보관됩니다.
+                  서버에 보관한 PDF와 웹 리포트 저장본을 다시 열 수 있습니다. 운영진 내부 확인용은 별도 표시되며 직원 발송 정책과 함께 보관됩니다.
                 </p>
               </div>
               <div className="btn-row">
@@ -7968,7 +7964,7 @@ export default function AdminPage() {
                 <tbody>
                   {(data?.reportExports || []).length ? (data?.reportExports || []).map((row: any) => {
                     const pages = row.pages || {};
-                    const isInternalExport = pages.reportTemplate === "internal" || pages.audience === "director_internal" || pages.internalOnly === true;
+                    const isInternalExport = isInternalReportRecord(row);
                     const pageNames = (isInternalExport ? [
                       pages.coverPage ? "표지" : null,
                       pages.scoreTable !== false ? "1p 전체요약" : null,
@@ -7987,9 +7983,9 @@ export default function AdminPage() {
                       <tr key={row.id}>
                         <td>{formatDateTime(row.created_at || row.exported_at)}</td>
                         <td>{row.evaluation_periods?.title || "-"}</td>
-                        <td>{isInternalExport ? <span className="badge warn">원장 내부 확인용</span> : (row.teachers?.name ? `${row.teachers.name} 선생님` : "-")}</td>
+                        <td>{isInternalExport ? <span className="badge warn">운영진 내부 확인용</span> : (row.teachers?.name ? `${row.teachers.name} 선생님` : "-")}</td>
                         <td>
-                          <span className={isInternalExport ? "badge warn" : "badge"}>{pages.templateLabel || (isInternalExport ? "원장 내부 확인용" : "선생님 전달용")}</span>
+                          <span className={isInternalExport ? "badge warn" : "badge"}>{isInternalExport ? "운영진 내부 확인용" : (pages.templateLabel || "선생님 전달용")}</span>
                           <div className="muted small">{pages.slackPolicyLabel || (isInternalExport ? "직원 발송 차단" : "선생님 전달 가능")}</div>
                         </td>
                         <td>
@@ -8172,7 +8168,7 @@ function TeacherReport({
   const includePage = (key: string) => key === "coverPage" ? reportPages?.coverPage === true : reportPages?.[key] !== false;
   const isInternalReport = reportTemplate === "internal";
   const isSummaryReport = reportTemplate === "summary";
-  const reportAudienceLabel = isInternalReport ? "원장 내부 확인용" : isSummaryReport ? "간단 요약형" : "선생님 배포용";
+  const reportAudienceLabel = isInternalReport ? "운영진 내부 확인용" : isSummaryReport ? "간단 요약형" : "선생님 배포용";
   const trendColors = ["#2563eb", "#f97316", "#10b981", "#8b5cf6"];
   const trendColor = (index: number) => trendColors[index % trendColors.length];
 
@@ -8414,7 +8410,7 @@ function TeacherReport({
             </div>
             <div className="report-cover-section">
               <b>개인정보 처리 기준</b>
-              <p>{isInternalReport ? "본 결과지는 원장 내부 확인용입니다. 학생 이름은 포함하지 않지만, 전체 선생님 순위에서는 실명을 표시할 수 있습니다." : "본 결과지는 선생님 배포용입니다. 학생 이름, 제출 시각, 관리자 검토 메모, 내부 ID는 포함하지 않습니다. 타 선생님 이름은 선생님 위치 확인용으로 마스킹됩니다."}</p>
+              <p>{isInternalReport ? "본 결과지는 운영진 내부 확인용입니다. 학생 이름은 포함하지 않지만, 전체 선생님 순위에서는 실명을 표시할 수 있습니다." : "본 결과지는 선생님 배포용입니다. 학생 이름, 제출 시각, 관리자 검토 메모, 내부 ID는 포함하지 않습니다. 타 선생님 이름은 선생님 위치 확인용으로 마스킹됩니다."}</p>
             </div>
           </div>
 
@@ -8675,7 +8671,7 @@ function TeacherReport({
           )}
 
           <p className="muted report-footnote">
-            학생 이름과 제출 시각은 표시하지 않으며, 서술형 코멘트는 익명으로 제공합니다. 학생별 실명 응답 현황은 원장 내부 확인용 리포트에서 확인합니다.
+            학생 이름과 제출 시각은 표시하지 않으며, 서술형 코멘트는 익명으로 제공합니다. 학생별 실명 응답 현황은 운영진 내부 확인용 리포트에서 확인합니다.
           </p>
           <ReportFooter period={period} teacher={teacher} />
         </div>
@@ -9253,7 +9249,7 @@ function InternalReport({
           <ReportAcademyBrand />
           <div className="report-cover-hero" style={{ marginTop: 18 }}>
             <div>
-              <div className="report-kicker">원장 내부 확인용 · {APP_VERSION}</div>
+              <div className="report-kicker">운영진 내부 확인용 · {APP_VERSION}</div>
               <h1 className="report-cover-title">강의평가<br />내부 분석 리포트</h1>
               <p className="report-cover-subtitle">{period?.title || monthLabel(period?.year_month)} · 전체 선생님 실명 기준</p>
             </div>
@@ -9274,7 +9270,7 @@ function InternalReport({
             <div className="report-cover-section">
               <b>내부 분석 리포트 구성</b>
               <ol>
-                <li>전체 평가 요약: 공통 항목 평균, 응답 흐름, 원장 메모</li>
+                <li>전체 평가 요약: 공통 항목 평균, 응답 흐름, 운영진 메모</li>
                 <li>선생님별 강의평가 순위: 실명 순위, 점수 변화, 전월 대비 순위 변화</li>
                 <li>퇴원율/재원 안정성: 퇴원율과 강의평가 관계 분석</li>
                 <li>응답 원문/주요 코멘트: 문항 기준 분류, 반복 키워드, 선생님별 코멘트</li>
@@ -9282,16 +9278,16 @@ function InternalReport({
             </div>
             <div className="report-cover-section">
               <b>열람 기준</b>
-              <p>원장 내부 확인용 리포트는 전체 선생님 이름과 학생 응답 현황을 실명으로 표시합니다. 서술형 응답은 답변 내용이 아니라 문항 기준으로만 분류합니다.</p>
+              <p>운영진 내부 확인용 리포트는 전체 선생님 이름과 학생 응답 현황을 실명으로 표시합니다. 서술형 응답은 답변 내용이 아니라 문항 기준으로만 분류합니다.</p>
             </div>
           </div>
 
           <div className="director-memo-box compact">
-            <b>원장 체크 메모</b>
+            <b>운영진 체크 메모</b>
             <div className="director-memo-lines"><span /><span /><span /></div>
           </div>
 
-          <ReportFooter period={period} teacher={{ name: "원장 내부 확인용" }} />
+          <ReportFooter period={period} teacher={{ name: "운영진 내부 확인용" }} />
         </div>
       )}
 
@@ -9383,11 +9379,11 @@ function InternalReport({
           </div>
 
           <div className="director-memo-box">
-            <b>원장 후속 조치 메모</b>
+            <b>운영진 후속 조치 메모</b>
             <div className="director-memo-lines"><span /><span /><span /><span /></div>
           </div>
 
-          <ReportFooter period={period} teacher={{ name: "원장 내부 확인용" }} />
+          <ReportFooter period={period} teacher={{ name: "운영진 내부 확인용" }} />
         </div>
       )}
 
@@ -9434,7 +9430,7 @@ function InternalReport({
             </table>
           </div>
           {!evaluationRows.length && <Empty message="강의평가 순위 데이터가 없습니다." />}
-          <ReportFooter period={period} teacher={{ name: "원장 내부 확인용" }} />
+          <ReportFooter period={period} teacher={{ name: "운영진 내부 확인용" }} />
         </div>
       )}
 
@@ -9506,7 +9502,7 @@ function InternalReport({
             </table>
           </div>
           {!(withdrawalRanking || []).length && <Empty message="퇴원율 등수 데이터가 없습니다. 먼저 퇴원율 입력 탭에서 값을 저장해주세요." />}
-          <ReportFooter period={period} teacher={{ name: "원장 내부 확인용" }} />
+          <ReportFooter period={period} teacher={{ name: "운영진 내부 확인용" }} />
         </div>
       )}
 
@@ -9640,7 +9636,7 @@ function InternalReport({
           </div>
 
           <div className="internal-comment-note">
-            원장 내부 확인용 리포트에서는 학생 이름을 실명으로 표시합니다. 아래 문장은 학생이 작성한 원문이며, 맞춤법이나 표현을 수정하지 않았습니다. 코멘트는 답변 내용의 감정/의도를 추정하지 않고 문항 기준으로만 묶습니다.
+            운영진 내부 확인용 리포트에서는 학생 이름을 실명으로 표시합니다. 아래 문장은 학생이 작성한 원문이며, 맞춤법이나 표현을 수정하지 않았습니다. 코멘트는 답변 내용의 감정/의도를 추정하지 않고 문항 기준으로만 묶습니다.
           </div>
 
           <div className="internal-comment-summary-grid">
@@ -9667,7 +9663,7 @@ function InternalReport({
               <Empty message="선생님 좋은 점/아쉬운 점 외의 서술형 코멘트가 없습니다." />
             )}
           </div>
-          <ReportFooter period={period} teacher={{ name: "원장 내부 확인용" }} />
+          <ReportFooter period={period} teacher={{ name: "운영진 내부 확인용" }} />
         </div>
       )}
     </div>

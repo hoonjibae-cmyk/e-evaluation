@@ -1,4 +1,4 @@
-// 원장 리포트 DM 수신 후보 조회. 관리자 Slack 로그인 판정과 독립적으로 유지한다.
+// 운영진 리포트 DM 수신 후보 조회. 관리자 Slack 로그인 판정과 독립적으로 유지한다.
 export type ReportRecipientStaff = {
   empNo: string;
   name: string;

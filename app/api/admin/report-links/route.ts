@@ -133,7 +133,7 @@ async function resolveTeacherIdForWebReport(
 
   if (!anyTeacher.error && anyTeacher.data?.id) return anyTeacher.data.id;
 
-  throw new Error("원장 내부 확인용 웹 리포트의 기준 선생님을 찾지 못했습니다. 선생님 관리에서 선생님 1명 이상을 먼저 등록해주세요.");
+  throw new Error("운영진 내부 확인용 웹 리포트의 기준 선생님을 찾지 못했습니다. 선생님 관리에서 선생님 1명 이상을 먼저 등록해주세요.");
 }
 
 function storageFailurePayload(error: any, stage: string) {
@@ -233,7 +233,7 @@ export async function POST(request: NextRequest) {
         internalOnly: isInternalReport,
         deliveryMode: isInternalReport ? "director-slack-dm" : "web-report-link",
         note: isInternalReport
-          ? "원장 내부 확인용 HTML 리포트입니다. 선생님/직원에게 직접 발송하지 않습니다."
+          ? "운영진 내부 확인용 HTML 리포트입니다. 선생님/직원에게 직접 발송하지 않습니다."
           : "선생님에게 웹 링크로 공유하기 위해 저장한 HTML 리포트입니다."
       }),
       file_url: filePath,

@@ -45,7 +45,7 @@ async function runWithoutMissingColumn(run: (payload: any) => PromiseLike<any>, 
 }
 
 const MIGRATION_NOTICE =
-  "'원장 리포트 수신' 설정은 저장하지 못했습니다. Supabase SQL Editor에서 e-evaluation-v3.0-internal-report-recipients.sql을 1회 실행해주세요.";
+  "'운영진 리포트 수신' 설정은 저장하지 못했습니다. Supabase SQL Editor에서 e-evaluation-v3.0-internal-report-recipients.sql을 1회 실행해주세요.";
 
 export async function GET(request: NextRequest) {
   const guard = requireAdmin(request, "manage_admins");
